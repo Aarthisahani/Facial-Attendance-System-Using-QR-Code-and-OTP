@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="ph-label">ADMINISTRATION</div>
+    <h2 class="ph-title">ADMIN <span class="accent">PANEL</span></h2>
+    <p class="ph-sub">View records · Filter & search · Manage users</p>
+</div>
+
+<!-- Stats Row -->
+<div class="admin-stats">
+    <div class="as-item">
+        <span class="as-num">{{ stats.total_users }}</span>
+        <span class="as-lbl">USERS</span>
+    </div>
+    <div class="as-divider"></div>
+    <div class="as-item">
+        <span class="as-num">{{ stats.today_attendance }}</span>
+        <span class="as-lbl">TODAY</span>
+    </div>
+    <div class="as-divider"></div>
+    <div class="as-item">
+        <span class="as-num">{{ stats.total_records }}</span>
+        <span class="as-lbl">TOTAL RECORDS</span>
+    </div>
+    <div class="as-divider"></div>
+    <div class="as-item">
+        <span class="as-num">{% if stats.total_users > 0 %}{{ "%.0f"|format(stats.today_attendance / stats.total_users * 100) }}%{% else %}0%{% endif %}</span>
+        <span class="as-lbl">TODAY RATE</span>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="admin-tabs">
+    <button class="tab-btn active" onclick="switchTab('attendance')">ATTENDANCE RECORDS</button>
+    <button class="tab-btn" onclick="switchTab('users')">REGISTERED USERS</button>
+</div>
+
+<!-- Attendance Tab -->
+<div class="tab-panel" id="tab-attendance">
+    <div class="filter-bar">
+        <input type="date" id="f-date" class="form-input sm" onchange="filterRecords()">
+        <input type="text" id="f-user" class="form-input sm" placeholder="Search name / emp ID"
+            oninput="filterRecords()">
+        <select id="f-dept" class="form-input sm" onchange="filterRecords()">
+            <option value="">All Departments</option>
+            {% for d in depts %}<option>{{ d }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline sm" onclick="clearFilters()">✕ CLEAR</button>
+        <button class="btn btn-cyan sm" onclick="exportCSV()">↓ EXPORT CSV</button>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table" id="att-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>NAME</th>
+                    <th>EMP ID</th>
+                    <th>DEPARTMENT</th>
+                    <th>DATE</th>
+                    <th>TIME</th>
+                    <th>STATUS</th>
+                    <th>METHOD</th>
+                </tr>
+            </thead>
+            <tbody id="att-tbody">
+                {% for r in records %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><span class="name-cell">{{ r.name }}</span></td>
+                    <td><code>{{ r.employee_id or '-' }}</code></td>
+                    <td>{{ r.department or '-' }}</td>
+                    <td>{{ r.date }}</td>
+                    <td>{{ r.time }}</td>
+                    <td><span class="badge {{ 'badge-green' if r.status=='Present' else 'badge-yellow' }}">{{ r.status }}</span></td>
+                    <td><span class="badge badge-cyan">{{ r.verification_method }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="empty-row">No attendance records found</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-footer">
+        <span id="record-count">{{ records|length }} record(s)</span>
+    </div>
+</div>
+
+<!-- Users Tab -->
+<div class="tab-panel hidden" id="tab-users">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>NAME</th>
+                    <th>EMP ID</th>
+                    <th>EMAIL</th>
+                    <th>PHONE</th>
+                    <th>DEPARTMENT</th>
+                    <th>REGISTERED</th>
+                    <th>QR CODE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><span class="name-cell">{{ u.name }}</span></td>
+                    <td><code>{{ u.employee_id or '-' }}</code></td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ u.phone or '-' }}</td>
+                    <td>{{ u.department or '-' }}</td>
+                    <td>{{ u.created_at[:10] if u.created_at else '-' }}</td>
+                    <td>
+                        <button class="btn btn-outline xs" onclick="showUserQR('{{ u.id }}')">
+                            ⬡ QR
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="empty-row">No users registered</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- QR Modal -->
+<div id="admin-qr-modal" class="modal hidden">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>USER QR CODE</h3>
+            <button class="modal-close" onclick="document.getElementById('admin-qr-modal').classList.add('hidden')">✕</button>
+        </div>
+        <div class="modal-body center">
+            <p id="admin-qr-name" class="qr-user-name"></p>
+            <img id="admin-qr-img" src="" class="qr-img-large">
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-cyan" onclick="downloadAdminQR()">↓ DOWNLOAD</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    event.target.classList.add('active');
+}
+
+async function filterRecords() {
+    const date = document.getElementById('f-date').value;
+    const user = document.getElementById('f-user').value;
+    const dept = document.getElementById('f-dept').value;
+    const res = await fetch(`/api/attendance-records?date=${date}&user=${encodeURIComponent(user)}&dept=${encodeURIComponent(dept)}`);
+    const data = await res.json();
+    const tbody = document.getElementById('att-tbody');
+    if (!data.records.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-row">No records found</td></tr>';
+        document.getElementById('record-count').textContent = '0 records';
+        return;
+    }
+    tbody.innerHTML = data.records.map((r,i) => `
+        <tr>
+            <td>${i+1}</td>
+            <td><span class="name-cell">${r.name}</span></td>
+            <td><code>${r.employee_id||'-'}</code></td>
+            <td>${r.department||'-'}</td>
+            <td>${r.date}</td>
+            <td>${r.time}</td>
+            <td><span class="badge ${r.status==='Present'?'badge-green':'badge-yellow'}">${r.status}</span></td>
+            <td><span class="badge badge-cyan">${r.verification_method}</span></td>
+        </tr>
+    `).join('');
+    document.getElementById('record-count').textContent = `${data.count} record(s)`;
+}
+
+function clearFilters() {
+    document.getElementById('f-date').value = '';
+    document.getElementById('f-user').value = '';
+    document.getElementById('f-dept').value = '';
+    filterRecords();
+}
+
+function exportCSV() {
+    const rows = [['#','Name','Emp ID','Department','Date','Time','Status','Method']];
+    document.querySelectorAll('#att-tbody tr').forEach((tr, i) => {
+        const cells = [...tr.querySelectorAll('td')].map(td => td.innerText.trim());
+        if (cells.length > 1) rows.push(cells);
+    });
+    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `attendance_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+async function showUserQR(userId) {
+    const res = await fetch(`/api/user-qr/${userId}`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('admin-qr-name').textContent = data.name;
+        document.getElementById('admin-qr-img').src = data.qr_image;
+        document.getElementById('admin-qr-modal').classList.remove('hidden');
+    }
+}
+
+function downloadAdminQR() {
+    const img = document.getElementById('admin-qr-img');
+    const a = document.createElement('a'); a.href = img.src;
+    a.download = 'user_qr.png'; a.click();
+}
+</script>
+{% endblock %}

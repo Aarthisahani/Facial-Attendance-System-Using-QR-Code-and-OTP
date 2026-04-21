@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FaceAttend{% endblock %} | Facial Attendance System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="noise"></div>
+<div class="grid-bg"></div>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="12" stroke="var(--cyan)" stroke-width="1.5"/>
+            <circle cx="14" cy="11" r="4" stroke="var(--cyan)" stroke-width="1.5"/>
+            <path d="M6 22c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="14" cy="14" r="2" fill="var(--cyan)" opacity="0.4"/>
+        </svg>
+        <span>FACE<span class="accent">ATTEND</span></span>
+    </a>
+    <div class="nav-links">
+        <a href="/" class="nav-link {% if request.endpoint=='index' %}active{% endif %}">
+            <span class="nl-icon">⬡</span>DASHBOARD
+        </a>
+        <a href="/register" class="nav-link {% if request.endpoint=='register' %}active{% endif %}">
+            <span class="nl-icon">⬡</span>REGISTER
+        </a>
+        <a href="/attendance" class="nav-link {% if request.endpoint=='attendance' %}active{% endif %}">
+            <span class="nl-icon">⬡</span>ATTENDANCE
+        </a>
+        <a href="/admin" class="nav-link {% if request.endpoint=='admin' %}active{% endif %}">
+            <span class="nl-icon">⬡</span>ADMIN
+        </a>
+    </div>
+    <div class="sys-status">
+        <span class="pulse-dot"></span>
+        <span class="status-txt">SYS_ONLINE</span>
+    </div>
+</nav>
+
+<main class="main">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <div class="footer-inner">
+        <span>FACIAL ATTENDANCE SYSTEM v1.0</span>
+        <span class="sep">◈</span>
+        <span>QR + OTP + BIOMETRIC</span>
+        <span class="sep">◈</span>
+        <span>OPENCV · FLASK · SQLITE</span>
+    </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

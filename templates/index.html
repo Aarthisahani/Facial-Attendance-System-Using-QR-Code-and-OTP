@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="page-hero">
+    <div class="hero-label">SECURE ATTENDANCE MANAGEMENT</div>
+    <h1 class="hero-title">FACIAL <span class="accent">RECOGNITION</span><br>ATTENDANCE SYSTEM</h1>
+    <p class="hero-sub">Multi-layer authentication · Real-time biometric verification · Zero proxy attendance</p>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-top">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="12" r="5" stroke="var(--cyan)" stroke-width="1.5"/><path d="M6 27c0-5.5 4.5-10 10-10s10 4.5 10 10" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="stat-badge">TOTAL</span>
+        </div>
+        <div class="stat-num counter" data-val="{{ stats.total_users }}">{{ stats.total_users }}</div>
+        <div class="stat-lbl">REGISTERED USERS</div>
+        <div class="stat-bar"><div class="stat-fill" style="width:100%"></div></div>
+    </div>
+    <div class="stat-card accent-card">
+        <div class="stat-top">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M6 16l7 7 13-13" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="stat-badge live">LIVE</span>
+        </div>
+        <div class="stat-num counter" data-val="{{ stats.today_attendance }}">{{ stats.today_attendance }}</div>
+        <div class="stat-lbl">TODAY'S ATTENDANCE</div>
+        <div class="stat-bar"><div class="stat-fill" style="width:{% if stats.total_users > 0 %}{{ [stats.today_attendance * 100 // stats.total_users, 100] | min }}{% else %}0{% endif %}%"></div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-top">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect x="4" y="6" width="24" height="20" rx="2" stroke="var(--cyan)" stroke-width="1.5"/><path d="M4 12h24M10 6v4M22 6v4" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="stat-badge">ALL TIME</span>
+        </div>
+        <div class="stat-num counter" data-val="{{ stats.total_records }}">{{ stats.total_records }}</div>
+        <div class="stat-lbl">TOTAL RECORDS</div>
+        <div class="stat-bar"><div class="stat-fill" style="width:85%"></div></div>
+    </div>
+</div>
+
+<div class="actions-section">
+    <div class="section-label">QUICK ACTIONS</div>
+    <div class="action-cards">
+        <a href="/register" class="action-card">
+            <div class="ac-icon">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="15" r="7" stroke="var(--cyan)" stroke-width="1.5"/><path d="M7 34c0-7.2 5.8-13 13-13s13 5.8 13 13" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/><line x1="30" y1="8" x2="36" y2="8" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/><line x1="33" y1="5" x2="33" y2="11" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="ac-content">
+                <h3>REGISTER USER</h3>
+                <p>Enroll new employees with facial biometrics, QR code generation & secure onboarding</p>
+            </div>
+            <div class="ac-arrow">→</div>
+        </a>
+        <a href="/attendance" class="action-card primary-action">
+            <div class="ac-glow"></div>
+            <div class="ac-icon">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="14" stroke="var(--cyan)" stroke-width="1.5"/><circle cx="20" cy="20" r="8" stroke="var(--cyan)" stroke-width="1" stroke-dasharray="2 3"/><circle cx="20" cy="20" r="3" fill="var(--cyan)"/></svg>
+            </div>
+            <div class="ac-content">
+                <h3>MARK ATTENDANCE</h3>
+                <p>Three-factor authentication: QR Code scan → OTP verification → Face recognition</p>
+            </div>
+            <div class="ac-arrow">→</div>
+        </a>
+        <a href="/admin" class="action-card">
+            <div class="ac-icon">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="5" y="8" width="30" height="24" rx="3" stroke="var(--cyan)" stroke-width="1.5"/><path d="M5 15h30M12 8v7M20 8v7M28 8v7" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="ac-content">
+                <h3>ADMIN PANEL</h3>
+                <p>View records, filter by date/department, search users and export attendance data</p>
+            </div>
+            <div class="ac-arrow">→</div>
+        </a>
+    </div>
+</div>
+
+<div class="features-section">
+    <div class="section-label">SYSTEM FEATURES</div>
+    <div class="features-grid">
+        <div class="feature"><span class="f-dot"></span>QR Code Identity Verification</div>
+        <div class="feature"><span class="f-dot"></span>6-Digit OTP Authentication</div>
+        <div class="feature"><span class="f-dot"></span>LBPH Face Recognition (OpenCV)</div>
+        <div class="feature"><span class="f-dot"></span>Anti-Proxy Multi-Factor Auth</div>
+        <div class="feature"><span class="f-dot"></span>Real-time Face Detection</div>
+        <div class="feature"><span class="f-dot"></span>SQLite Attendance Database</div>
+        <div class="feature"><span class="f-dot"></span>Department-wise Filtering</div>
+        <div class="feature"><span class="f-dot"></span>Late/Present Auto-Status</div>
+    </div>
+</div>
+
+{% endblock %}

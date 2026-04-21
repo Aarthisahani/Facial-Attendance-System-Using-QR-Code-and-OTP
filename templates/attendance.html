@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="ph-label">REAL-TIME VERIFICATION</div>
+    <h2 class="ph-title">MARK <span class="accent">ATTENDANCE</span></h2>
+    <p class="ph-sub">Three-factor authentication for tamper-proof attendance</p>
+</div>
+
+<div class="steps-track">
+    <div class="step-item active" id="step-ind-1"><div class="step-circle">1</div><div class="step-name">QR SCAN</div></div>
+    <div class="step-connector"></div>
+    <div class="step-item" id="step-ind-2"><div class="step-circle">2</div><div class="step-name">OTP VERIFY</div></div>
+    <div class="step-connector"></div>
+    <div class="step-item" id="step-ind-3"><div class="step-circle">3</div><div class="step-name">FACE SCAN</div></div>
+    <div class="step-connector"></div>
+    <div class="step-item" id="step-ind-4"><div class="step-circle">✓</div><div class="step-name">DONE</div></div>
+</div>
+
+<div class="att-step" id="step-1">
+    <div class="step-card">
+        <div class="step-card-header">
+            <span class="step-num">01</span>
+            <div><h3>QR CODE VERIFICATION</h3><p>Scan your QR code or enter your Employee ID</p></div>
+        </div>
+        <div class="qr-input-area">
+            <div class="qr-scan-icon">
+                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                    <rect x="8" y="8" width="26" height="26" rx="3" stroke="var(--cyan)" stroke-width="2"/>
+                    <rect x="16" y="16" width="10" height="10" fill="var(--cyan)" opacity="0.6"/>
+                    <rect x="46" y="8" width="26" height="26" rx="3" stroke="var(--cyan)" stroke-width="2"/>
+                    <rect x="54" y="16" width="10" height="10" fill="var(--cyan)" opacity="0.6"/>
+                    <rect x="8" y="46" width="26" height="26" rx="3" stroke="var(--cyan)" stroke-width="2"/>
+                    <rect x="16" y="54" width="10" height="10" fill="var(--cyan)" opacity="0.6"/>
+                    <rect x="46" y="46" width="10" height="10" fill="var(--cyan)" opacity="0.4"/>
+                    <rect x="58" y="46" width="14" height="5" fill="var(--cyan)" opacity="0.4"/>
+                    <rect x="46" y="58" width="5" height="14" fill="var(--cyan)" opacity="0.4"/>
+                </svg>
+            </div>
+            <div class="qr-form">
+                <label class="form-label">EMPLOYEE ID</label>
+                <input type="text" id="qr-input" class="form-input lg" placeholder="Enter Employee ID (e.g. EMP001)" onkeydown="if(event.key==='Enter') verifyQR()">
+                <button class="btn btn-cyan mt-2" onclick="verifyQR()">▶ VERIFY IDENTITY</button>
+            </div>
+        </div>
+        <div id="step1-status" class="step-status"></div>
+    </div>
+</div>
+
+<div class="att-step hidden" id="step-2">
+    <div class="step-card">
+        <div class="step-card-header">
+            <span class="step-num">02</span>
+            <div><h3>OTP AUTHENTICATION</h3><p>Enter the OTP sent to your registered mobile number</p></div>
+        </div>
+        <div class="user-verified-badge">
+            <div class="uvb-avatar">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="12" r="5" stroke="var(--cyan)" stroke-width="1.5"/><path d="M6 27c0-5.5 4.5-10 10-10s10 4.5 10 10" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="uvb-info">
+                <div class="uvb-name" id="uvb-name">-</div>
+                <div class="uvb-meta" id="uvb-meta">-</div>
+            </div>
+            <div class="uvb-check">QR ✓</div>
+        </div>
+        <div class="otp-area">
+            <div id="otp-demo-box" class="otp-demo hidden">
+                <span class="otp-demo-label">DEMO OTP:</span>
+                <span id="demo-otp-val" class="otp-demo-val">------</span>
+            </div>
+            <div class="otp-inputs">
+                <input type="text" class="otp-box" maxlength="1" oninput="otpNav(this,0)">
+                <input type="text" class="otp-box" maxlength="1" oninput="otpNav(this,1)">
+                <input type="text" class="otp-box" maxlength="1" oninput="otpNav(this,2)">
+                <input type="text" class="otp-box" maxlength="1" oninput="otpNav(this,3)">
+                <input type="text" class="otp-box" maxlength="1" oninput="otpNav(this,4)">
+                <input type="text" class="otp-box" maxlength="1" oninput="otpNav(this,5)">
+            </div>
+            <div class="otp-timer">OTP valid for <span id="otp-countdown">5:00</span></div>
+            <div class="otp-btns">
+                <button class="btn btn-outline" onclick="resendOTP()">↺ RESEND OTP</button>
+                <button class="btn btn-cyan" onclick="verifyOTP()">▶ VERIFY OTP</button>
+            </div>
+        </div>
+        <div id="step2-status" class="step-status"></div>
+    </div>
+</div>
+
+<div class="att-step hidden" id="step-3">
+    <div class="step-card">
+        <div class="step-card-header">
+            <span class="step-num">03</span>
+            <div><h3>BIOMETRIC FACE SCAN</h3><p>Look directly at the camera for facial verification</p></div>
+        </div>
+        <div class="face-scan-area">
+            <div class="face-cam-wrap">
+                <div class="fc-corners">
+                    <span class="fc-c tl"></span><span class="fc-c tr"></span>
+                    <span class="fc-c bl"></span><span class="fc-c br"></span>
+                </div>
+                <div class="fc-ring" id="fc-ring"></div>
+                <video id="att-video" autoplay playsinline muted></video>
+                <div class="fc-scan-line" id="scan-line"></div>
+                <div class="fc-status" id="fc-status-lbl">INITIALIZING...</div>
+            </div>
+        </div>
+        <div class="face-controls">
+            <div id="face-confidence" class="conf-bar hidden">
+                <div class="conf-label">MATCH CONFIDENCE</div>
+                <div class="conf-track"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+                <div class="conf-pct" id="conf-pct">0%</div>
+            </div>
+            <button class="btn btn-cyan" id="btn-face-verify" onclick="verifyFaceAtt()">◎ SCAN FACE</button>
+        </div>
+        <div id="step3-status" class="step-status"></div>
+    </div>
+</div>
+
+<div class="att-step hidden" id="step-4">
+    <div class="step-card success-card">
+        <div class="success-animation">
+            <div class="success-ring"></div>
+            <div class="success-check">✓</div>
+        </div>
+        <h2 class="success-title">ATTENDANCE MARKED</h2>
+        <div class="success-details" id="success-details"></div>
+        <button class="btn btn-outline mt-4" onclick="resetAttendance()">↺ MARK ANOTHER</button>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let attState = { userId: null, userName: null, stream: null };
+
+async function verifyQR() {
+    const val = document.getElementById('qr-input').value.trim();
+    if (!val) { setStatus('step1-status', 'Please enter Employee ID.', 'error'); return; }
+    setStatus('step1-status', 'Verifying...', 'info');
+    const res = await fetch('/api/verify-qr', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({qr_data: val}) });
+    const data = await res.json();
+    if (data.success) {
+        attState.userId = data.user_id;
+        attState.userName = data.user_name;
+        document.getElementById('uvb-name').textContent = data.user_name;
+        document.getElementById('uvb-meta').textContent = `${data.employee_id} · ${data.department || 'N/A'}`;
+        setStatus('step1-status', data.message, 'success');
+        await sendOTP();
+        goToStep(2);
+    } else {
+        setStatus('step1-status', data.message, 'error');
+    }
+}
+
+async function sendOTP() {
+    const res = await fetch('/api/send-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({user_id: attState.userId}) });
+    const data = await res.json();
+    if (data.demo_otp) {
+        document.getElementById('demo-otp-val').textContent = data.demo_otp;
+        document.getElementById('otp-demo-box').classList.remove('hidden');
+    }
+    startOTPTimer(300);
+}
+
+async function resendOTP() {
+    await sendOTP();
+    setStatus('step2-status', 'New OTP sent!', 'success');
+    document.querySelectorAll('.otp-box').forEach(b => b.value = '');
+    document.querySelector('.otp-box').focus();
+}
+
+function otpNav(input, idx) {
+    if (input.value.length === 1 && idx < 5) document.querySelectorAll('.otp-box')[idx+1].focus();
+    if (input.value.length === 1 && idx === 5) verifyOTP();
+}
+
+async function verifyOTP() {
+    const otp = [...document.querySelectorAll('.otp-box')].map(b => b.value).join('');
+    if (otp.length !== 6) { setStatus('step2-status', 'Enter all 6 digits.', 'error'); return; }
+    setStatus('step2-status', 'Verifying OTP...', 'info');
+    const res = await fetch('/api/verify-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({otp}) });
+    const data = await res.json();
+    if (data.success) {
+        setStatus('step2-status', data.message, 'success');
+        setTimeout(() => { goToStep(3); startFaceCamera(); }, 800);
+    } else {
+        setStatus('step2-status', data.message, 'error');
+        document.querySelectorAll('.otp-box').forEach(b => b.value = '');
+        document.querySelector('.otp-box').focus();
+    }
+}
+
+async function startFaceCamera() {
+    try {
+        attState.stream = await navigator.mediaDevices.getUserMedia({ video:{width:480,height:360,facingMode:'user'} });
+        document.getElementById('att-video').srcObject = attState.stream;
+        document.getElementById('fc-status-lbl').textContent = 'ALIGN FACE IN FRAME';
+        document.getElementById('scan-line').style.display = 'block';
+    } catch(e) { setStatus('step3-status', 'Camera error: ' + e.message, 'error'); }
+}
+
+async function verifyFaceAtt() {
+    const video = document.getElementById('att-video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 480; canvas.height = video.videoHeight || 360;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const b64 = canvas.toDataURL('image/jpeg', 0.9);
+    document.getElementById('fc-status-lbl').textContent = 'ANALYZING...';
+    document.getElementById('btn-face-verify').disabled = true;
+    const res = await fetch('/api/verify-face', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({user_id: attState.userId, face_image: b64}) });
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('face-confidence').classList.remove('hidden');
+        document.getElementById('conf-fill').style.width = data.confidence + '%';
+        document.getElementById('conf-pct').textContent = data.confidence + '%';
+        document.getElementById('fc-ring').classList.add('match');
+        document.getElementById('fc-status-lbl').textContent = 'FACE VERIFIED ✓';
+        setStatus('step3-status', data.message, 'success');
+        setTimeout(() => markAttendance(), 1000);
+    } else {
+        document.getElementById('fc-ring').classList.add('fail');
+        document.getElementById('fc-status-lbl').textContent = 'MISMATCH ✗';
+        setStatus('step3-status', data.message, 'error');
+        document.getElementById('btn-face-verify').disabled = false;
+        setTimeout(() => { document.getElementById('fc-ring').className = 'fc-ring'; document.getElementById('fc-status-lbl').textContent = 'TRY AGAIN'; }, 2000);
+    }
+}
+
+async function markAttendance() {
+    const res = await fetch('/api/mark-attendance', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({user_id: attState.userId}) });
+    const data = await res.json();
+    if (attState.stream) { attState.stream.getTracks().forEach(t=>t.stop()); attState.stream=null; }
+    if (data.success) {
+        document.getElementById('success-details').innerHTML = `
+            <div class="sd-row"><span>USER</span><strong>${attState.userName}</strong></div>
+            <div class="sd-row"><span>STATUS</span><strong class="${data.status==='Present'?'text-green':'text-yellow'}">${data.status}</strong></div>
+            <div class="sd-row"><span>TIME</span><strong>${data.time}</strong></div>
+            <div class="sd-row"><span>DATE</span><strong>${data.date}</strong></div>
+            <div class="sd-row"><span>METHOD</span><strong>QR + OTP + FACE</strong></div>`;
+        goToStep(4);
+    }
+}
+
+function goToStep(n) {
+    [1,2,3,4].forEach(i => {
+        document.getElementById('step-' + i).classList.toggle('hidden', i !== n);
+        const ind = document.getElementById('step-ind-' + i);
+        if (ind) { ind.classList.toggle('active', i <= n); ind.classList.toggle('done', i < n); }
+    });
+}
+
+function resetAttendance() {
+    attState = { userId:null, userName:null, stream:null };
+    document.getElementById('qr-input').value = '';
+    document.querySelectorAll('.otp-box').forEach(b => b.value = '');
+    document.getElementById('otp-demo-box').classList.add('hidden');
+    document.getElementById('face-confidence').classList.add('hidden');
+    document.getElementById('fc-ring').className = 'fc-ring';
+    document.getElementById('btn-face-verify').disabled = false;
+    goToStep(1);
+}
+
+let timerInterval;
+function startOTPTimer(secs) {
+    clearInterval(timerInterval);
+    let s = secs;
+    timerInterval = setInterval(() => {
+        s--;
+        const m = Math.floor(s/60), sec = s%60;
+        document.getElementById('otp-countdown').textContent = `${m}:${sec.toString().padStart(2,'0')}`;
+        if (s <= 0) { clearInterval(timerInterval); document.getElementById('otp-countdown').textContent = 'EXPIRED'; }
+    }, 1000);
+}
+
+function setStatus(id, msg, type) {
+    const el = document.getElementById(id);
+    el.textContent = msg; el.className = 'step-status ' + type;
+}
+</script>
+{% endblock %}

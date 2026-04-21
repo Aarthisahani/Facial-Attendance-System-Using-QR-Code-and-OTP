@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Register User{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="ph-label">STEP 01 / ENROLL</div>
+    <h2 class="ph-title">USER <span class="accent">REGISTRATION</span></h2>
+    <p class="ph-sub">Fill in details · Capture face samples · Generate QR identity token</p>
+</div>
+
+<div class="reg-layout">
+    <div class="reg-form-panel">
+        <div class="panel-header"><span class="ph-icon">◈</span> PERSONAL DETAILS</div>
+        <div class="form-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">FULL NAME *</label>
+                    <input type="text" id="reg-name" class="form-input" placeholder="Enter full name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">EMPLOYEE ID *</label>
+                    <input type="text" id="reg-empid" class="form-input" placeholder="e.g. EMP001">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">EMAIL ADDRESS *</label>
+                    <input type="email" id="reg-email" class="form-input" placeholder="employee@company.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">PHONE NUMBER</label>
+                    <input type="tel" id="reg-phone" class="form-input" placeholder="10 digit number">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">DEPARTMENT</label>
+                <select id="reg-dept" class="form-input">
+                    <option value="">-- Select Department --</option>
+                    <option>Engineering</option>
+                    <option>Design</option>
+                    <option>Marketing</option>
+                    <option>HR</option>
+                    <option>Finance</option>
+                    <option>Operations</option>
+                    <option>Sales</option>
+                    <option>IT</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="reg-camera-panel">
+        <div class="panel-header"><span class="ph-icon">◈</span> BIOMETRIC CAPTURE</div>
+        <div class="camera-wrapper">
+            <div class="cam-overlay" id="cam-overlay">
+                <div class="cam-corner tl"></div>
+                <div class="cam-corner tr"></div>
+                <div class="cam-corner bl"></div>
+                <div class="cam-corner br"></div>
+                <div class="face-guide-ring" id="face-ring"></div>
+                <div class="cam-status-label" id="cam-status-lbl">CAMERA OFFLINE</div>
+            </div>
+            <video id="reg-video" autoplay playsinline muted></video>
+            <canvas id="reg-canvas" style="display:none"></canvas>
+        </div>
+
+        <div class="capture-progress">
+            <div class="cp-label">
+                <span>FACE SAMPLES</span>
+                <span id="capture-count">0 / 20</span>
+            </div>
+            <div class="cp-bar"><div class="cp-fill" id="cp-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="cam-controls">
+            <button id="btn-start-cam" class="btn btn-outline" onclick="startCamera()">▶ START CAMERA</button>
+            <button id="btn-capture" class="btn btn-cyan" onclick="toggleCapture()" disabled>◎ AUTO CAPTURE</button>
+        </div>
+
+        <div id="preview-grid" class="preview-grid"></div>
+    </div>
+</div>
+
+<div class="reg-submit-row">
+    <button id="btn-register" class="btn btn-primary-big" onclick="submitRegistration()" disabled>
+        <span class="btn-icon">⬡</span> REGISTER & GENERATE QR
+    </button>
+    <div id="reg-status" class="reg-status-msg"></div>
+</div>
+
+<div id="qr-modal" class="modal hidden">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span class="success-icon">✓</span>
+            <h3>REGISTRATION SUCCESSFUL</h3>
+        </div>
+        <div class="modal-body">
+            <p id="qr-user-msg"></p>
+            <div class="qr-display">
+                <img id="qr-img" src="" alt="QR Code">
+                <div class="qr-label">IDENTITY QR TOKEN</div>
+            </div>
+            <p class="qr-note">⚠ Save or print this QR code for attendance.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="downloadQR()">↓ DOWNLOAD QR</button>
+            <button class="btn btn-cyan" onclick="closeModal()">✓ DONE</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let stream = null, captureInterval = null, capturedImages = [], capturing = false;
+const TARGET = 20;
+
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width:640, height:480, facingMode:'user' } });
+        document.getElementById('reg-video').srcObject = stream;
+        document.getElementById('btn-capture').disabled = false;
+        document.getElementById('cam-status-lbl').textContent = 'SCANNING...';
+        document.getElementById('btn-start-cam').textContent = '● CAMERA ON';
+        startPreviewLoop();
+    } catch(e) { showStatus('Camera error: ' + e.message, 'error'); }
+}
+
+function startPreviewLoop() {
+    const video = document.getElementById('reg-video');
+    const canvas = document.getElementById('reg-canvas');
+    const ctx = canvas.getContext('2d');
+    async function loop() {
+        if (!stream) return;
+        canvas.width = video.videoWidth || 320;
+        canvas.height = video.videoHeight || 240;
+        ctx.drawImage(video, 0, 0);
+        const b64 = canvas.toDataURL('image/jpeg', 0.7);
+        const res = await fetch('/api/face-preview', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64}) });
+        const data = await res.json();
+        const ring = document.getElementById('face-ring');
+        ring.className = 'face-guide-ring ' + (data.detected ? 'detected' : '');
+        document.getElementById('cam-status-lbl').textContent = data.detected ? 'FACE DETECTED ✓' : 'ALIGN FACE...';
+        setTimeout(loop, 800);
+    }
+    loop();
+}
+
+function toggleCapture() {
+    if (capturing) {
+        clearInterval(captureInterval);
+        capturing = false;
+        document.getElementById('btn-capture').textContent = '◎ AUTO CAPTURE';
+    } else {
+        capturing = true;
+        document.getElementById('btn-capture').textContent = '■ STOP';
+        captureInterval = setInterval(captureFrame, 600);
+    }
+}
+
+function captureFrame() {
+    if (capturedImages.length >= TARGET) {
+        clearInterval(captureInterval);
+        capturing = false;
+        document.getElementById('btn-capture').textContent = '✓ COMPLETE';
+        document.getElementById('btn-register').disabled = false;
+        return;
+    }
+    const video = document.getElementById('reg-video');
+    const canvas = document.getElementById('reg-canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const b64 = canvas.toDataURL('image/jpeg', 0.85);
+    capturedImages.push(b64);
+    const n = capturedImages.length;
+    document.getElementById('capture-count').textContent = `${n} / ${TARGET}`;
+    document.getElementById('cp-fill').style.width = `${(n/TARGET)*100}%`;
+    if (n % 5 === 0) {
+        const grid = document.getElementById('preview-grid');
+        const img = document.createElement('img');
+        img.src = b64; img.className = 'preview-thumb';
+        grid.appendChild(img);
+    }
+    if (n >= TARGET) document.getElementById('btn-register').disabled = false;
+}
+
+async function submitRegistration() {
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const empId = document.getElementById('reg-empid').value.trim();
+    const phone = document.getElementById('reg-phone').value.trim();
+    const dept = document.getElementById('reg-dept').value;
+
+    if (!name || !email || !empId) { showStatus('Name, Email & Employee ID required!', 'error'); return; }
+    if (capturedImages.length < 10) { showStatus(`Need at least 10 face images`, 'error'); return; }
+
+    showStatus('Processing... Training face recognizer...', 'info');
+    document.getElementById('btn-register').disabled = true;
+
+    const res = await fetch('/api/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, email, employee_id:empId, phone, department:dept, face_images:capturedImages}) });
+    const data = await res.json();
+
+    if (data.success) {
+        document.getElementById('qr-user-msg').textContent = data.message;
+        document.getElementById('qr-img').src = data.qr_image;
+        document.getElementById('qr-modal').classList.remove('hidden');
+        capturedImages = [];
+        if (stream) { stream.getTracks().forEach(t=>t.stop()); stream=null; }
+    } else {
+        showStatus(data.message, 'error');
+        document.getElementById('btn-register').disabled = false;
+    }
+}
+
+function downloadQR() {
+    const a = document.createElement('a');
+    a.href = document.getElementById('qr-img').src;
+    a.download = 'attendance_qr.png'; a.click();
+}
+
+function closeModal() {
+    document.getElementById('qr-modal').classList.add('hidden');
+    document.getElementById('capture-count').textContent = '0 / 20';
+    document.getElementById('cp-fill').style.width = '0%';
+    document.getElementById('preview-grid').innerHTML = '';
+    document.getElementById('btn-register').disabled = true;
+    document.getElementById('btn-capture').textContent = '◎ AUTO CAPTURE';
+    document.getElementById('btn-capture').disabled = true;
+    document.getElementById('cam-status-lbl').textContent = 'CAMERA OFFLINE';
+    ['reg-name','reg-email','reg-empid','reg-phone'].forEach(id => document.getElementById(id).value = '');
+}
+
+function showStatus(msg, type) {
+    const el = document.getElementById('reg-status');
+    el.textContent = msg; el.className = 'reg-status-msg ' + type;
+}
+</script>
+{% endblock %}
